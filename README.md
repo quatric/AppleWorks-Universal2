@@ -55,3 +55,11 @@ All six document types (word processing, spreadsheet, database, drawing,
 painting, presentation) open and edit, Starting Points works including its Web
 tab, and links in documents can be followed. Some rarely used Toolbox calls
 are still unimplemented.
+
+
+---
+
+## Contact
+
+- Email: quatricsoftware@gmail.com
+- Discord: https://discord.gg/GDsUqK498S
