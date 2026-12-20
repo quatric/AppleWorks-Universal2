@@ -358,6 +358,23 @@ static void make_system(void)
 	itl0[11] = 0x40;
 	itl0[12] = '/';
 	add_res(sysfile, 'itl0', 0, NULL, 0, itl0, sizeof itl0);
+	// itl1: day and month names and the long date format (U.S.), the 332-byte Intl1Rec
+	static const char *const days[7] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+	static const char *const months[12] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
+	uint8_t itl1[332] = {0};
+	for (int i = 0; i < 7; i++) {
+		itl1[i * 16] = (uint8_t)strlen(days[i]);
+		memcpy(itl1 + i * 16 + 1, days[i], strlen(days[i]));
+	}
+	for (int i = 0; i < 12; i++) {
+		itl1[112 + i * 16] = (uint8_t)strlen(months[i]);
+		memcpy(itl1 + 112 + i * 16 + 1, months[i], strlen(months[i]));
+	}
+	itl1[307] = 3;   // abbrLen
+	memcpy(itl1 + 308, ", ", 2);   // st0: after the weekday
+	memcpy(itl1 + 312, " ", 1);    // st1: after the month
+	memcpy(itl1 + 316, ", ", 2);   // st2: after the day
+	add_res(sysfile, 'itl1', 0, NULL, 0, itl1, sizeof itl1);
 }
 
 // write every changed file (at exit)

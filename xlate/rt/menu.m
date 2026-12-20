@@ -862,6 +862,14 @@ static void res_menu(Menu *m, uint32_t type, int after)
 	msync_(m);
 }
 static void sh_AppendResMenu(PPC *c) { Menu *m = M(A(0)); if (m) res_menu(m, A(1), m->n); }
+
+// a popup menu of the popupUseAddResMenu kind: its items are the names of the resource type, added once
+void menu_fill_res(uint32_t h, uint32_t type)
+{
+	Menu *m = M(h);
+	if (m && m->n == 0)
+		res_menu(m, type, 0);
+}
 static void sh_InsertResMenu(PPC *c)
 {
 	Menu *m = M(A(0));

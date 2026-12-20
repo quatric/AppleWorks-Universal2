@@ -133,6 +133,9 @@ static Ctl *ctl_new(Win *w, QRect r, const uint8_t *title, int visible, int valu
 		c->menu = menu_get_handle(c->menuID);
 		if (!c->menu)
 			c->menu = menu_load(c->menuID);
+		// popupUseAddResMenu: the items are the names of a resource type, fonts for the one kind the runtime knows
+		if ((c->variant & 4) && c->menu)
+			menu_fill_res(c->menu, refCon == 'FOND' ? 'FOND' : 'FONT');
 		c->min = 1;
 		c->max = c->menu ? (int16_t)menu_count(c->menu) : 0;
 		c->value = 1;
