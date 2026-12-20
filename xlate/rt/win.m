@@ -289,6 +289,15 @@ Win *win_front(int visible_only)
 
 static int is_floating(Win *w) { return w->wclass == 5 || w->wclass == 7 || w->wclass == 8; }
 
+// the frontmost window that is not a floating one: the one that is active, whatever palettes are showing
+static Win *front_plain(int visible_only)
+{
+	for (Win *w = windows; w; w = w->next)
+		if (!is_floating(w) && (!visible_only || w->visible))
+			return w;
+	return NULL;
+}
+
 QPoint win_origin(Win *w) { return (QPoint){w->frame.top, w->frame.left}; }
 
 // r in the window port's local coordinates as they are now: kept in content coordinates, since the
@@ -693,13 +702,13 @@ void win_show(Win *w)
 {
 	if (w->visible)
 		return;
-	Win *oldfront = win_front(1);
+	Win *oldfront = front_plain(1);
 	w->visible = 1;
 	NSWindow *nw = w->ns;
 	if (!qd_guest_screen_is_virtual())
 		[NSApp activateIgnoringOtherApps:YES];
 	NSRect before = nw.frame;
-	if (w == win_front(0) || is_floating(w))
+	if (w == front_plain(0) || is_floating(w))
 		[nw makeKeyAndOrderFront:nil];
 	else
 		[nw orderFront:nil];
@@ -709,8 +718,8 @@ void win_show(Win *w)
 			nw.frame.size.width, nw.frame.size.height);
 	win_invalidate(w, w->port->portRect);
 	wdef_render(w);
-	if (win_front(1) == w && !is_floating(w) && oldfront != w) {
-		if (oldfront && !is_floating(oldfront))
+	if (front_plain(1) == w && oldfront != w) {
+		if (oldfront)
 			ev_activate(oldfront, 0);
 		ev_activate(w, 1);
 	}
@@ -720,12 +729,12 @@ static void win_hide(Win *w)
 {
 	if (!w->visible)
 		return;
-	int wasfront = win_front(1) == w;
+	int wasfront = front_plain(1) == w;
 	w->visible = 0;
 	[(NSWindow *)w->ns orderOut:nil];
 	if (wasfront) {
 		ev_activate(w, 0);
-		Win *f = win_front(1);
+		Win *f = front_plain(1);
 		if (f) {
 			[(NSWindow *)f->ns makeKeyWindow];
 			ev_activate(f, 1);
@@ -752,7 +761,7 @@ static void select_window(Win *w)
 
 static void win_dispose(Win *w)
 {
-	int wasfront = win_front(1) == w;
+	int wasfront = front_plain(1) == w;
 	if (w->wdef)
 		wdef_call(w, 4, 0);   // kWindowMsgCleanUp
 	free(w->skirt_pix);
@@ -775,8 +784,8 @@ static void win_dispose(Win *w)
 	ev_forget_window(w);
 	free(w);
 	if (wasfront) {
-		Win *f = win_front(1);
-		if (f && !is_floating(f)) {
+		Win *f = front_plain(1);
+		if (f) {
 			[(NSWindow *)f->ns makeKeyWindow];
 			ev_activate(f, 1);
 		}
@@ -982,6 +991,15 @@ static void sh_FrontNonFloatingWindow(PPC *c)
 }
 static void sh_GetFrontWindowOfClass(PPC *c)
 {
+	// of all classes, a visible alert or modal window (classes 1..4) is in front of the floating
+	// windows that the list keeps first: the application sees its dialog as the front window and
+	// takes the clicks on it, where it would only keep selecting it
+	if ((int)A(0) == -1)
+		for (Win *w = windows; w; w = w->next)
+			if (w->wclass >= 1 && w->wclass <= 4 && w->visible) {
+				RET(w->tok);
+				return;
+			}
 	for (Win *w = windows; w; w = w->next)
 		if ((w->wclass == (int)A(0) || (int)A(0) == -1) && (w->visible || !(A(1) & 0xff))) {
 			RET(w->tok);
